@@ -6,5 +6,6 @@
   "documentation": "https://github.com/binyaminyblatt/ha-zmanim-forecast",
   "integration_type": "service",
   "iot_class": "calculated",
+  "issue_tracker": "https://github.com/binyaminyblatt/ha-zmanim-forecast/issues",
   "version": "1.0.0"
 }
