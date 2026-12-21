@@ -10,7 +10,7 @@ A lightweight companion integration that adds **future-day zmanim & Jewish Calen
 
 For some reason, Home Assistant's built-in **Jewish Calendar** integration (`jewish_calendar`) only exposes **today's** zmanim (plus the single next candle lighting and havdalah) and has no built-in capability to look up another day's zmanim.
 
-**Zmanim Forecast** solves this by exposing a `zmanim_forecast.get_zmanim` service (`SupportsResponse.ONLY`) powered by the exact same `hdate` engine Home Assistant already ships—so automations, Jinja templates, Assist, and custom dashboard cards can query tomorrow, next Shabbat, or up to 60 days ahead.
+**Zmanim Forecast** solves this by exposing a `zmanim_forecast.get_zmanim` service (`SupportsResponse.ONLY`) powered by the exact same `hdate` engine Home Assistant already ships—so automations, Jinja templates, Assist, and custom dashboard cards can query **any future (or past) date endlessly** via `start_date`.
 
 ## Here's a Good Card That I Made
 
@@ -28,8 +28,8 @@ It automatically inherits your existing `jewish_calendar` settings (latitude, lo
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `start_date` | `date` | Today | First date (`YYYY-MM-DD`) |
-| `days` | `int` | `14` | Number of consecutive days (`1–60`) |
+| `start_date` | `date` | Today | Any start date (`YYYY-MM-DD`) — no limit on how far ahead |
+| `days` | `int` | `14` | Number of consecutive days returned per call (`1–60`) |
 | `diaspora` | `bool` | Auto | Override Israel/Diaspora rules |
 | `candle_lighting_offset` | `int` | Auto (`18`/`40`) | Minutes before sunset |
 | `havdalah_offset` | `int` | `42` | Minutes after sunset |
