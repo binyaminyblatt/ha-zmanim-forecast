@@ -1,0 +1,41 @@
+get_zmanim:
+  name: Get Zmanim Forecast
+  description: Returns hdate-exact zmanim, Hebrew date, Parasha, and holidays for a range of dates.
+  fields:
+    start_date:
+      name: Start Date
+      description: First date to compute (YYYY-MM-DD). Defaults to today.
+      required: false
+      selector:
+        date:
+    days:
+      name: Days
+      description: Number of consecutive days to return (1-60).
+      required: false
+      default: 14
+      selector:
+        number:
+          min: 1
+          max: 60
+    diaspora:
+      name: Diaspora
+      description: Override Diaspora/Israel setting (defaults to Jewish Calendar config or timezone).
+      required: false
+      selector:
+        boolean:
+    candle_lighting_offset:
+      name: Candle Lighting Offset
+      description: Minutes before sunset for candle lighting.
+      required: false
+      selector:
+        number:
+          min: 10
+          max: 60
+    havdalah_offset:
+      name: Havdalah Offset
+      description: Minutes after sunset for Havdalah.
+      required: false
+      selector:
+        number:
+          min: 18
+          max: 90

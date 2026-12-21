@@ -1,0 +1,10 @@
+{
+  "domain": "zmanim_forecast",
+  "name": "Zmanim Forecast",
+  "codeowners": ["@binyaminyblatt"],
+  "config_flow": true,
+  "documentation": "https://github.com/binyaminyblatt/ha-zmanim-forecast",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "version": "1.0.0"
+}
