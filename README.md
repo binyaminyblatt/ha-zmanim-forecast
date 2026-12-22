@@ -18,7 +18,9 @@ Looking for a dashboard card that uses this integration? **[Here's a good card t
 
 ## Installation
 
-1. **HACS / Home Assistant Marketplace**: Add `https://github.com/binyaminyblatt/ha-zmanim-forecast` as a custom repository (**Integration**) and install **Zmanim Forecast** (or copy `custom_components/zmanim_forecast` into your `config/custom_components/zmanim_forecast` folder).
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=binyaminyblatt&repository=ha-zmanim-forecast&category=integration)
+
+1. **One-click HACS install:** Click the badge above to add `binyaminyblatt/ha-zmanim-forecast` to HACS and install **Zmanim Forecast** (or add `https://github.com/binyaminyblatt/ha-zmanim-forecast` as a custom repository → **Integration**, or copy `custom_components/zmanim_forecast` into your `config/custom_components/zmanim_forecast` folder).
 2. **Restart Home Assistant**.
 3. Go to **Settings → Devices & Services → Add Integration → Zmanim Forecast**.
 
