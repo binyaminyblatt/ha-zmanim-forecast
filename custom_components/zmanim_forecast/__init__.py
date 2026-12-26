@@ -27,7 +27,7 @@ SERVICE_SCHEMA = vol.Schema(
         vol.Optional("days", default=14): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
         vol.Optional("diaspora"): cv.boolean,
         vol.Optional("candle_lighting_offset"): vol.All(vol.Coerce(int), vol.Range(min=10, max=60)),
-        vol.Optional("havdalah_offset"): vol.All(vol.Coerce(int), vol.Range(min=18, max=90)),
+        vol.Optional("havdalah_offset"): vol.All(vol.Coerce(int), vol.Range(min=0, max=90)),
     }
 )
 
@@ -65,10 +65,31 @@ def _get_jewish_calendar_defaults(hass: HomeAssistant) -> dict[str, Any]:
     if not entries:
         return {}
     entry = entries[0]
+
+    # Prefer the loaded jewish_calendar coordinator data so location (including
+    # elevation/timezone) and offsets match the built-in integration identically.
+    runtime = getattr(entry, "runtime_data", None)
+    jc_data = getattr(runtime, "data", None) if runtime is not None else None
+    if jc_data is not None:
+        loc = getattr(jc_data, "location", None)
+        return {
+            "location": loc,
+            "latitude": getattr(loc, "latitude", None) if loc is not None else None,
+            "longitude": getattr(loc, "longitude", None) if loc is not None else None,
+            "altitude": getattr(loc, "altitude", None) if loc is not None else None,
+            "time_zone": getattr(loc, "timezone", None) if loc is not None else None,
+            "diaspora": getattr(jc_data, "diaspora", None),
+            "candle_lighting_offset": getattr(jc_data, "candle_lighting_offset", None),
+            "havdalah_offset": getattr(jc_data, "havdalah_offset", None),
+        }
+
     data = {**entry.data, **entry.options}
     return {
+        "location": None,
         "latitude": data.get("latitude"),
         "longitude": data.get("longitude"),
+        "altitude": data.get("elevation"),
+        "time_zone": data.get("time_zone"),
         "diaspora": data.get("diaspora"),
         "candle_lighting_offset": data.get("candle_lighting_minutes_before_sunset"),
         "havdalah_offset": data.get("havdalah_minutes_after_sunset"),
@@ -90,9 +111,26 @@ def _register_service(hass: HomeAssistant) -> None:
 
     async def handle_get_zmanim(call: ServiceCall) -> ServiceResponse:
         defaults = _get_jewish_calendar_defaults(hass)
-        tz_name = str(hass.config.time_zone)
-        lat = defaults.get("latitude") or hass.config.latitude
-        lng = defaults.get("longitude") or hass.config.longitude
+        tz_name = str(
+            defaults.get("time_zone")
+            if defaults.get("time_zone") is not None
+            else hass.config.time_zone
+        )
+        lat = (
+            defaults.get("latitude")
+            if defaults.get("latitude") is not None
+            else hass.config.latitude
+        )
+        lng = (
+            defaults.get("longitude")
+            if defaults.get("longitude") is not None
+            else hass.config.longitude
+        )
+        altitude = (
+            defaults.get("altitude")
+            if defaults.get("altitude") is not None
+            else hass.config.elevation
+        )
 
         diaspora = call.data.get("diaspora")
         if diaspora is None:
@@ -100,27 +138,33 @@ def _register_service(hass: HomeAssistant) -> None:
         if diaspora is None:
             diaspora = tz_name not in ("Asia/Jerusalem", "Asia/Tel_Aviv")
 
-        candle_offset = (
-            call.data.get("candle_lighting_offset")
-            or defaults.get("candle_lighting_offset")
-            or (40 if not diaspora and abs(lat - 31.77) < 0.25 else 18)
-        )
-        havdalah_offset = (
-            call.data.get("havdalah_offset")
-            or defaults.get("havdalah_offset")
-            or 42
-        )
+        candle_offset = call.data.get("candle_lighting_offset")
+        if candle_offset is None:
+            candle_offset = defaults.get("candle_lighting_offset")
+        if candle_offset is None:
+            candle_offset = 40 if not diaspora and abs(lat - 31.77) < 0.25 else 18
+
+        havdalah_offset = call.data.get("havdalah_offset")
+        if havdalah_offset is None:
+            havdalah_offset = defaults.get("havdalah_offset")
+        if havdalah_offset is None:
+            havdalah_offset = 0
 
         start: date = call.data.get("start_date") or dt_util.now().date()
         days_count: int = call.data["days"]
 
-        location = Location(
-            name=hass.config.location_name or "Home",
-            latitude=lat,
-            longitude=lng,
-            timezone=tz_name,
-            diaspora=bool(diaspora),
-        )
+        default_loc = defaults.get("location")
+        if default_loc is not None and call.data.get("diaspora") is None:
+            location = default_loc
+        else:
+            location = Location(
+                name=hass.config.location_name or "Home",
+                latitude=lat,
+                longitude=lng,
+                timezone=tz_name,
+                altitude=altitude or 0,
+                diaspora=bool(diaspora),
+            )
 
         result_days: dict[str, Any] = {}
         for offset in range(days_count):
