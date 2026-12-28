@@ -7,7 +7,7 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "Already configured."
+      "single_instance_allowed": "Already configured. Only a single configuration is allowed."
     }
   }
 }
