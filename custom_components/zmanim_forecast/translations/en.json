@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zmanim Forecast",
+        "description": "Adds the zmanim_forecast.get_zmanim service using Home Assistant's built-in hdate library and your Jewish Calendar settings."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  }
+}
