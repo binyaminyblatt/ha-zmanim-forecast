@@ -8,5 +8,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/binyaminyblatt/ha-zmanim-forecast/issues",
   "single_config_entry": true,
-  "version": "1.0.4"
+  "version": "1.0.5"
 }

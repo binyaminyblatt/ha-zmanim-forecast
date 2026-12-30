@@ -33,9 +33,9 @@ get_zmanim:
           max: 60
     havdalah_offset:
       name: Havdalah Offset
-      description: Minutes after sunset for Havdalah.
+      description: Minutes after sunset for Havdalah (0 = default 3 stars / 8.5°).
       required: false
       selector:
         number:
-          min: 18
+          min: 0
           max: 90

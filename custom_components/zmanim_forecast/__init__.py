@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from hdate import HDateInfo, Location, Zmanim
+from hdate.translator import get_language, set_language
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
@@ -65,27 +66,8 @@ def _get_jewish_calendar_defaults(hass: HomeAssistant) -> dict[str, Any]:
     if not entries:
         return {}
     entry = entries[0]
-
-    # Prefer the loaded jewish_calendar coordinator data so location (including
-    # elevation/timezone) and offsets match the built-in integration identically.
-    runtime = getattr(entry, "runtime_data", None)
-    jc_data = getattr(runtime, "data", None) if runtime is not None else None
-    if jc_data is not None:
-        loc = getattr(jc_data, "location", None)
-        return {
-            "location": loc,
-            "latitude": getattr(loc, "latitude", None) if loc is not None else None,
-            "longitude": getattr(loc, "longitude", None) if loc is not None else None,
-            "altitude": getattr(loc, "altitude", None) if loc is not None else None,
-            "time_zone": getattr(loc, "timezone", None) if loc is not None else None,
-            "diaspora": getattr(jc_data, "diaspora", None),
-            "candle_lighting_offset": getattr(jc_data, "candle_lighting_offset", None),
-            "havdalah_offset": getattr(jc_data, "havdalah_offset", None),
-        }
-
     data = {**entry.data, **entry.options}
     return {
-        "location": None,
         "latitude": data.get("latitude"),
         "longitude": data.get("longitude"),
         "altitude": data.get("elevation"),
@@ -103,6 +85,135 @@ def _zman_iso(val: Any) -> str | None:
     if isinstance(dt, datetime):
         return dt.isoformat()
     return None
+
+
+def _compute_zmanim_days(
+    location_name: str,
+    lat: float,
+    lng: float,
+    tz_name: str,
+    altitude: float,
+    diaspora: bool,
+    candle_offset: int,
+    havdalah_offset: int,
+    start: date,
+    days_count: int,
+) -> dict[str, Any]:
+    """Build Location and compute zmanim for the requested date range in an executor."""
+    location = Location(
+        name=location_name,
+        latitude=lat,
+        longitude=lng,
+        timezone=tz_name,
+        altitude=altitude,
+        diaspora=diaspora,
+    )
+
+    result_days: dict[str, Any] = {}
+    prev_lang = get_language()
+    try:
+        for offset in range(days_count):
+            cur = start + timedelta(days=offset)
+            tomorrow = cur + timedelta(days=1)
+            hinfo = HDateInfo(cur, diaspora=diaspora)
+            hinfo_tmrw = HDateInfo(tomorrow, diaspora=diaspora)
+
+            zman = Zmanim(
+                date=cur,
+                location=location,
+                candle_lighting_offset=candle_offset,
+                havdalah_offset=havdalah_offset,
+            )
+            z_times = zman.zmanim
+
+            days_to_fri = (4 - cur.weekday()) % 7
+            next_fri = cur + timedelta(days=days_to_fri)
+            next_sat = next_fri + timedelta(days=1)
+            shab_cl = Zmanim(
+                date=next_fri,
+                location=location,
+                candle_lighting_offset=candle_offset,
+                havdalah_offset=havdalah_offset,
+            ).candle_lighting
+            shab_hav = Zmanim(
+                date=next_sat,
+                location=location,
+                candle_lighting_offset=candle_offset,
+                havdalah_offset=havdalah_offset,
+            ).havdalah
+
+            is_shabbat = cur.weekday() == 5
+            is_yom_tov = bool(getattr(hinfo, "is_yom_tov", False))
+            tmrw_yom_tov = bool(getattr(hinfo_tmrw, "is_yom_tov", False))
+            is_erev_shabbat_hag = (cur.weekday() == 4) or (tmrw_yom_tov and not is_yom_tov)
+            is_motzei_shabbat_hag = (is_shabbat or is_yom_tov) and not (
+                tomorrow.weekday() == 5 or tmrw_yom_tov
+            )
+
+            hd = hinfo.hdate
+            month_en = MONTH_EN.get(hd.month.name, hd.month.name.title())
+            hdate_en = f"{hd.day} {month_en} {hd.year}"
+            par_raw = getattr(hinfo, "parasha", None)
+            hols = getattr(hinfo, "holidays", None) or []
+            omer = getattr(hinfo, "omer", None)
+            omer_day = getattr(omer, "total_days", 0) if omer else 0
+            daf = getattr(hinfo, "daf_yomi", None)
+
+            set_language("he")
+            hdate_he = str(hd)
+            par_he = str(par_raw) if par_raw and str(par_raw) not in ("None", "none", "") else None
+            par_en = PARASHA_EN.get(par_he, par_he) if par_he else None
+            hol_he = ", ".join(str(h) for h in hols) if hols else None
+            daf_he = str(daf) if daf else None
+
+            set_language("en")
+            hol_en = ", ".join(str(h) for h in hols) if hols else None
+            daf_en = str(daf) if daf else None
+
+            result_days[cur.isoformat()] = {
+                "date": hdate_en,
+                "hebrew_date": hdate_en,
+                "hebrew_date_he": hdate_he,
+                "weekly_torah_portion": par_en,
+                "parasha": par_en,
+                "parasha_he": par_he,
+                "holiday": hol_en,
+                "holiday_he": hol_he,
+                "daf_yomi": daf_en,
+                "daf_yomi_he": daf_he,
+                "day_of_the_omer": int(omer_day or 0),
+                "is_shabbat": is_shabbat,
+                "is_yom_tov": is_yom_tov,
+                "erev_shabbat_hag": is_erev_shabbat_hag,
+                "issur_melacha_in_effect": is_shabbat or is_yom_tov,
+                "motzei_shabbat_hag": is_motzei_shabbat_hag,
+                "zmanim": {
+                    "alot_hashachar": _zman_iso(z_times.get("alot_hashachar")),
+                    "misheyakir": _zman_iso(z_times.get("talit_and_tefillin")),
+                    "earliest_time_for_talit_and_tefillin": _zman_iso(z_times.get("talit_and_tefillin")),
+                    "netz_hachama": _zman_iso(z_times.get("netz_hachama")),
+                    "sof_zman_shma_mga": _zman_iso(z_times.get("sof_zman_shema_mga")),
+                    "sof_zman_shma_gra": _zman_iso(z_times.get("sof_zman_shema_gra")),
+                    "sof_zman_tefilla_mga": _zman_iso(z_times.get("sof_zman_tfilla_mga")),
+                    "sof_zman_tefilla_gra": _zman_iso(z_times.get("sof_zman_tfilla_gra")),
+                    "chatzot_hayom": _zman_iso(z_times.get("chatzot_hayom")),
+                    "mincha_gedola": _zman_iso(z_times.get("mincha_gedola")),
+                    "mincha_ketana": _zman_iso(z_times.get("mincha_ketana")),
+                    "plag_hamincha": _zman_iso(z_times.get("plag_hamincha")),
+                    "candle_lighting": _zman_iso(zman.candle_lighting),
+                    "shkia": _zman_iso(z_times.get("shkia")),
+                    "tzeit_hakochavim": _zman_iso(z_times.get("tset_hakohavim")),
+                    "tzeit_3_stars": _zman_iso(z_times.get("tset_hakohavim_shabbat")),
+                    "havdalah": _zman_iso(zman.havdalah),
+                    "upcoming_shabbat_candle_lighting": _zman_iso(shab_cl),
+                    "upcoming_shabbat_havdalah": _zman_iso(shab_hav),
+                    "chatzot_halaila": _zman_iso(z_times.get("chatzot_halayla")),
+                },
+            }
+    finally:
+        set_language(prev_lang)
+
+    return result_days
 
 
 def _register_service(hass: HomeAssistant) -> None:
@@ -152,114 +263,21 @@ def _register_service(hass: HomeAssistant) -> None:
 
         start: date = call.data.get("start_date") or dt_util.now().date()
         days_count: int = call.data["days"]
+        location_name = hass.config.location_name or "Home"
 
-        default_loc = defaults.get("location")
-        if default_loc is not None and call.data.get("diaspora") is None:
-            location = default_loc
-        else:
-            location = Location(
-                name=hass.config.location_name or "Home",
-                latitude=lat,
-                longitude=lng,
-                timezone=tz_name,
-                altitude=altitude or 0,
-                diaspora=bool(diaspora),
-            )
-
-        result_days: dict[str, Any] = {}
-        for offset in range(days_count):
-            cur = start + timedelta(days=offset)
-            tomorrow = cur + timedelta(days=1)
-            hinfo = HDateInfo(cur, diaspora=bool(diaspora))
-            hinfo_tmrw = HDateInfo(tomorrow, diaspora=bool(diaspora))
-
-            zman = Zmanim(
-                date=cur,
-                location=location,
-                candle_lighting_offset=int(candle_offset),
-                havdalah_offset=int(havdalah_offset),
-            )
-            z_times = zman.zmanim
-
-            days_to_fri = (4 - cur.weekday()) % 7
-            next_fri = cur + timedelta(days=days_to_fri)
-            next_sat = next_fri + timedelta(days=1)
-            shab_cl = Zmanim(
-                date=next_fri,
-                location=location,
-                candle_lighting_offset=int(candle_offset),
-                havdalah_offset=int(havdalah_offset),
-            ).candle_lighting
-            shab_hav = Zmanim(
-                date=next_sat,
-                location=location,
-                candle_lighting_offset=int(candle_offset),
-                havdalah_offset=int(havdalah_offset),
-            ).havdalah
-
-            is_shabbat = cur.weekday() == 5
-            is_yom_tov = bool(getattr(hinfo, "is_yom_tov", False))
-            tmrw_yom_tov = bool(getattr(hinfo_tmrw, "is_yom_tov", False))
-            is_erev_shabbat_hag = (cur.weekday() == 4) or (tmrw_yom_tov and not is_yom_tov)
-            is_motzei_shabbat_hag = (is_shabbat or is_yom_tov) and not (
-                tomorrow.weekday() == 5 or tmrw_yom_tov
-            )
-
-            hd = hinfo.hdate
-            hdate_he = str(hd)
-            month_en = MONTH_EN.get(hd.month.name, hd.month.name.title())
-            hdate_en = f"{hd.day} {month_en} {hd.year}"
-
-            par_raw = getattr(hinfo, "parasha", None)
-            par_he = str(par_raw) if par_raw and str(par_raw) not in ("None", "none", "") else None
-            par_en = PARASHA_EN.get(par_he, par_he) if par_he else None
-
-            hols = getattr(hinfo, "holidays", None) or []
-            hol_str = ", ".join(str(h) for h in hols) if hols else None
-            omer = getattr(hinfo, "omer", None)
-            omer_day = getattr(omer, "total_days", 0) if omer else 0
-            daf = getattr(hinfo, "daf_yomi", None)
-
-            result_days[cur.isoformat()] = {
-                "date": hdate_en,
-                "hebrew_date": hdate_en,
-                "hebrew_date_he": hdate_he,
-                "weekly_torah_portion": par_en,
-                "parasha": par_en,
-                "parasha_he": par_he,
-                "holiday": hol_str,
-                "holiday_he": hol_str,
-                "daf_yomi": str(daf) if daf else None,
-                "daf_yomi_he": str(daf) if daf else None,
-                "day_of_the_omer": int(omer_day or 0),
-                "is_shabbat": is_shabbat,
-                "is_yom_tov": is_yom_tov,
-                "erev_shabbat_hag": is_erev_shabbat_hag,
-                "issur_melacha_in_effect": is_shabbat or is_yom_tov,
-                "motzei_shabbat_hag": is_motzei_shabbat_hag,
-                "zmanim": {
-                    "alot_hashachar": _zman_iso(z_times.get("alot_hashachar")),
-                    "misheyakir": _zman_iso(z_times.get("talit_and_tefillin")),
-                    "earliest_time_for_talit_and_tefillin": _zman_iso(z_times.get("talit_and_tefillin")),
-                    "netz_hachama": _zman_iso(z_times.get("netz_hachama")),
-                    "sof_zman_shma_mga": _zman_iso(z_times.get("sof_zman_shema_mga")),
-                    "sof_zman_shma_gra": _zman_iso(z_times.get("sof_zman_shema_gra")),
-                    "sof_zman_tefilla_mga": _zman_iso(z_times.get("sof_zman_tfilla_mga")),
-                    "sof_zman_tefilla_gra": _zman_iso(z_times.get("sof_zman_tfilla_gra")),
-                    "chatzot_hayom": _zman_iso(z_times.get("chatzot_hayom")),
-                    "mincha_gedola": _zman_iso(z_times.get("mincha_gedola")),
-                    "mincha_ketana": _zman_iso(z_times.get("mincha_ketana")),
-                    "plag_hamincha": _zman_iso(z_times.get("plag_hamincha")),
-                    "candle_lighting": _zman_iso(zman.candle_lighting),
-                    "shkia": _zman_iso(z_times.get("shkia")),
-                    "tzeit_hakochavim": _zman_iso(z_times.get("tset_hakohavim")),
-                    "tzeit_3_stars": _zman_iso(z_times.get("tset_hakohavim_shabbat")),
-                    "havdalah": _zman_iso(zman.havdalah),
-                    "upcoming_shabbat_candle_lighting": _zman_iso(shab_cl),
-                    "upcoming_shabbat_havdalah": _zman_iso(shab_hav),
-                    "chatzot_halaila": _zman_iso(z_times.get("chatzot_halayla")),
-                },
-            }
+        result_days = await hass.async_add_executor_job(
+            _compute_zmanim_days,
+            location_name,
+            lat,
+            lng,
+            tz_name,
+            altitude or 0,
+            bool(diaspora),
+            int(candle_offset),
+            int(havdalah_offset),
+            start,
+            days_count,
+        )
 
         return {"days": result_days}
 

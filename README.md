@@ -34,7 +34,7 @@ It automatically inherits your existing `jewish_calendar` settings (latitude, lo
 | `days` | `int` | `14` | Number of consecutive days returned per call (`1–60`) |
 | `diaspora` | `bool` | Auto | Override Israel/Diaspora rules |
 | `candle_lighting_offset` | `int` | Auto (`18`/`40`) | Minutes before sunset |
-| `havdalah_offset` | `int` | `42` | Minutes after sunset |
+| `havdalah_offset` | `int` | `0` | Minutes after sunset (`0` = default 3 stars / 8.5°) |
 
 ### Returned Data (per `YYYY-MM-DD`)
 - **Calendar**: `date`, `hebrew_date`, `hebrew_date_he`, `weekly_torah_portion`, `parasha`, `parasha_he`, `holiday`, `holiday_he`, `daf_yomi`, `day_of_the_omer`
