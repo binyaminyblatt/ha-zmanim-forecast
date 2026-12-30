@@ -7,6 +7,7 @@
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/binyaminyblatt/ha-zmanim-forecast/issues",
+  "requirements": ["hdate[astral]>=1.2.2"],
   "single_config_entry": true,
-  "version": "1.0.5"
+  "version": "1.0.6"
 }
