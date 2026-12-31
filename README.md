@@ -4,6 +4,8 @@
 
 # Zmanim Forecast for Home Assistant
 
+> **Now available in the official HACS / Home Assistant Marketplace!** Search for **Zmanim Forecast** directly in HACS — no custom repository URL required.
+
 A lightweight companion integration that adds **future-day zmanim & Jewish Calendar forecasting** to Home Assistant using the built-in `hdate` library—returning equivalents for every single sensor and binary sensor provided by Home Assistant's built-in **Jewish Calendar** integration for any date range.
 
 ## Why We Built This Integration
@@ -20,9 +22,11 @@ Looking for a dashboard card that uses this integration? **[Here's a good card t
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=binyaminyblatt&repository=ha-zmanim-forecast&category=integration)
 
-1. **One-click HACS install:** Click the badge above to add `binyaminyblatt/ha-zmanim-forecast` to HACS and install **Zmanim Forecast** (or add `https://github.com/binyaminyblatt/ha-zmanim-forecast` as a custom repository → **Integration**, or copy `custom_components/zmanim_forecast` into your `config/custom_components/zmanim_forecast` folder).
+1. **Install via HACS / Marketplace (Recommended):**
+   - Open **HACS** (or **Settings → Marketplace**) in Home Assistant, search for **Zmanim Forecast**, and click **Download** (or click the My Home Assistant badge above).
+   - *Manual fallback:* Copy `custom_components/zmanim_forecast` into your `config/custom_components/zmanim_forecast` folder.
 2. **Restart Home Assistant**.
-3. Go to **Settings → Devices & Services → Add Integration → Zmanim Forecast**.
+3. Go to **Settings → Devices & Services → Add Integration → Zmanim Forecast** (or click [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=zmanim_forecast)).
 
 It automatically inherits your existing `jewish_calendar` settings (latitude, longitude, Israel/Diaspora, candle lighting & havdalah offsets), or falls back to Home Assistant's `latitude`, `longitude`, and `time_zone`.
 
