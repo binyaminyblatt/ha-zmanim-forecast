@@ -3,11 +3,25 @@
     "step": {
       "user": {
         "title": "Zmanim Forecast",
-        "description": "Adds the zmanim_forecast.get_zmanim service using Home Assistant's built-in hdate library and your Jewish Calendar settings."
+        "description": "Adds the zmanim_forecast.get_zmanim service using Home Assistant's built-in hdate library and your Jewish Calendar settings.",
+        "data": {
+          "include_card": "Load Zmanim Dashboard Card (zmanim-card.js)"
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Already configured. Only a single configuration is allowed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Zmanim Forecast Options",
+        "description": "Choose whether to serve and register the bundled Zmanim Dashboard Card (zmanim-card.js). Leave off if you don't use the card or already have ha-zmanim-card installed.",
+        "data": {
+          "include_card": "Load Zmanim Dashboard Card (zmanim-card.js)"
+        }
+      }
     }
   }
 }

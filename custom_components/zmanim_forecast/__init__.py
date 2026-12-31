@@ -8,19 +8,31 @@ Home Assistant's built-in `jewish_calendar` integration for any date range.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+import logging
+from pathlib import Path
 from typing import Any
 
 from hdate import HDateInfo, Location, Zmanim
 from hdate.translator import get_language, set_language
 import voluptuous as vol
 
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SERVICE_GET_ZMANIM
+from .const import (
+    CARD_URL_BASE,
+    CARD_VERSION,
+    CONF_INCLUDE_CARD,
+    DOMAIN,
+    SERVICE_GET_ZMANIM,
+)
+
+_LOGGER = logging.getLogger(__name__)
 
 SERVICE_SCHEMA = vol.Schema(
     {
@@ -290,6 +302,68 @@ def _register_service(hass: HomeAssistant) -> None:
     )
 
 
+async def _async_sync_lovelace_resource(hass: HomeAssistant, include_card: bool) -> None:
+    """Register, update, or remove the bundled zmanim-card.js Lovelace resource."""
+    lovelace = hass.data.get("lovelace")
+    if lovelace is None:
+        return
+    mode = getattr(lovelace, "resource_mode", None) or getattr(lovelace, "mode", None)
+    if mode != "storage":
+        return
+    resources = getattr(lovelace, "resources", None)
+    if resources is None:
+        return
+
+    if not getattr(resources, "loaded", True):
+        await resources.async_load()
+
+    target_url = f"{CARD_URL_BASE}?v={CARD_VERSION}"
+    items = list(resources.async_items())
+    bundled_items = [item for item in items if str(item.get("url", "")).startswith(CARD_URL_BASE)]
+
+    if not include_card:
+        for item in bundled_items:
+            await resources.async_delete_item(item["id"])
+        return
+
+    if bundled_items:
+        existing = bundled_items[0]
+        if existing.get("url") != target_url:
+            await resources.async_update_item(
+                existing["id"],
+                {"res_type": "module", "url": target_url},
+            )
+        return
+
+    if any("zmanim-card.js" in str(item.get("url", "")) for item in items):
+        _LOGGER.warning(
+            "Skipping automatic registration of %s because another zmanim-card.js resource is already registered",
+            CARD_URL_BASE,
+        )
+        return
+
+    await resources.async_create_item({"res_type": "module", "url": target_url})
+
+
+async def _async_setup_card(hass: HomeAssistant, include_card: bool) -> None:
+    """Serve zmanim-card.js when enabled and sync its Lovelace resource."""
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    if include_card and not domain_data.get("static_registered"):
+        card_path = Path(__file__).parent / "www" / "zmanim-card.js"
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(CARD_URL_BASE, str(card_path), False)]
+        )
+        domain_data["static_registered"] = True
+
+    if hass.is_running or hass.data.get("lovelace") is not None:
+        await _async_sync_lovelace_resource(hass, include_card)
+    elif include_card:
+        async def _on_started(_event: Event) -> None:
+            await _async_sync_lovelace_resource(hass, True)
+
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_started)
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up Zmanim Forecast from YAML if configured."""
     _register_service(hass)
@@ -299,6 +373,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Zmanim Forecast from a config entry."""
     _register_service(hass)
+    include_card = bool(
+        entry.options.get(
+            CONF_INCLUDE_CARD,
+            entry.data.get(CONF_INCLUDE_CARD, False),
+        )
+    )
+    await _async_setup_card(hass, include_card)
     return True
 
 
