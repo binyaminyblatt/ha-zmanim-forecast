@@ -493,11 +493,7 @@ class ZmanimCard extends HTMLElement {
 
     const rowsHtml = days.map((day) => this._renderDayGroupHtml(day, now, nextKey, tz)).join("");
 
-    const noticeHtml = this._serviceMissing
-      ? `<div class="setup-notice">
-           Install the <a href="https://github.com/binyaminyblatt/ha-zmanim-forecast" target="_blank" rel="noopener noreferrer"><strong>Zmanim Forecast</strong></a> integration (<code>zmanim_forecast</code>) to load future days from Home Assistant's <code>hdate</code> engine.
-         </div>`
-      : "";
+    const noticeHtml = "";
 
     const headerHtml = this._config.show_header
       ? `
