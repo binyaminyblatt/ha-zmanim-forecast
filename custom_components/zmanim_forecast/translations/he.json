@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "תחזית זמנים",
+        "description": "מוסיף את השירות zmanim_forecast.get_zmanim המבוסס על ספריית hdate המובנית של Home Assistant והגדרות לוח השנה העברי שלך.\n\nלזמני זריחה ושקיעה מדויקים עד לרמת השנייה, מומלץ להתקין גם את אינטגרציית [Chai Tables](https://github.com/binyaminyblatt/ha-chaitables).",
+        "data": {
+          "include_card": "טען כרטיס לוח זמנים (zmanim-card.js)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "האינטגרציה כבר מוגדרת. ניתן להגדיר מופע יחיד בלבד."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "אפשרויות תחזית זמנים",
+        "description": "בחר האם להגיש ולרשום את כרטיס לוח הזמנים המצורף (zmanim-card.js). השאר כבוי אם אינך משתמש בכרטיס או שכבר התקנת את ha-zmanim-card.\n\nלזמני זריחה ושקיעה מדויקים עד לרמת השנייה, מומלץ להתקין גם את אינטגרציית [Chai Tables](https://github.com/binyaminyblatt/ha-chaitables).",
+        "data": {
+          "include_card": "טען כרטיס לוח זמנים (zmanim-card.js)"
+        }
+      }
+    }
+  }
+}
