@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Zmanim Forecast",
-        "description": "Adds the zmanim_forecast.get_zmanim service using Home Assistant's built-in hdate library and your Jewish Calendar settings.\n\nFor precise sunrise and sunsets down to the second, please also install the [Chai Tables](https://github.com/binyaminyblatt/ha-chaitables) integration.",
+        "description": "Adds the zmanim_forecast.get_zmanim service using Home Assistant's built-in hdate library and your Jewish Calendar settings.\n\nFor precise sunrise and sunsets down to the second, please also install the [Chai Tables]({chaitables_url}) integration.",
         "data": {
           "include_card": "Load Zmanim Dashboard Card (zmanim-card.js)"
         }
@@ -17,7 +17,7 @@
     "step": {
       "init": {
         "title": "Zmanim Forecast Options",
-        "description": "Choose whether to serve and register the bundled Zmanim Dashboard Card (zmanim-card.js). Leave off if you don't use the card or already have ha-zmanim-card installed.\n\nFor precise sunrise and sunsets down to the second, please also install the [Chai Tables](https://github.com/binyaminyblatt/ha-chaitables) integration.",
+        "description": "Choose whether to serve and register the bundled Zmanim Dashboard Card (zmanim-card.js). Leave off if you don't use the card or already have ha-zmanim-card installed.\n\nFor precise sunrise and sunsets down to the second, please also install the [Chai Tables]({chaitables_url}) integration.",
         "data": {
           "include_card": "Load Zmanim Dashboard Card (zmanim-card.js)"
         }

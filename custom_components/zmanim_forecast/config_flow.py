@@ -16,6 +16,8 @@ from homeassistant.core import callback
 
 from .const import CONF_INCLUDE_CARD, DOMAIN
 
+CHAITABLES_URL = "https://github.com/binyaminyblatt/ha-chaitables"
+
 
 class ZmanimForecastConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Zmanim Forecast."""
@@ -50,6 +52,7 @@ class ZmanimForecastConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_INCLUDE_CARD, default=False): bool,
                 }
             ),
+            description_placeholders={"chaitables_url": CHAITABLES_URL},
         )
 
 
@@ -78,4 +81,5 @@ class ZmanimForecastOptionsFlowHandler(OptionsFlowWithReload):
                     vol.Optional(CONF_INCLUDE_CARD, default=current): bool,
                 }
             ),
+            description_placeholders={"chaitables_url": CHAITABLES_URL},
         )
