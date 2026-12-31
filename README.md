@@ -12,11 +12,14 @@ A lightweight companion integration that adds **future-day zmanim & Jewish Calen
 
 For some reason, Home Assistant's built-in **Jewish Calendar** integration (`jewish_calendar`) only exposes **today's** zmanim (plus the single next candle lighting and havdalah) and has no built-in capability to look up another day's zmanim.
 
-**Zmanim Forecast** solves this by exposing a `zmanim_forecast.get_zmanim` service (`SupportsResponse.ONLY`) powered by the exact same `hdate` engine Home Assistant already ships—so automations, Jinja templates, Assist, and custom dashboard cards can query **any future (or past) date endlessly** via `start_date`.
+**Zmanim Forecast** solves this by exposing a `zmanim_forecast.get_zmanim` service (`SupportsResponse.ONLY`) powered by the exact same `hdate` engine Home Assistant already ships—so automations, Jinja templates, Assist, and the optional bundled dashboard card can query **any future (or past) date endlessly** via `start_date`.
 
-## Here's a Good Card That I Made
+## Optional Bundled Dashboard Card (`zmanim-card`)
 
-Looking for a dashboard card that uses this integration? **[Here's a good card that I made: Zmanim Card (`ha-zmanim-card`)](https://github.com/binyaminyblatt/ha-zmanim-card)** — an endless-scroll zmanim card with a pinned upcoming zman, Hebrew date & Parasha banners, live countdown, and Shabbat scroll lock.
+**Zmanim Forecast** optionally bundles **Zmanim Card** — an endless-scroll zmanim dashboard card with a pinned upcoming zman, Hebrew date & Parasha banners, live countdown, and Shabbat scroll lock.
+
+- **Zero bloat by default:** The card is **opt-in** and is **not** loaded by your browser unless you enable **Load Zmanim Dashboard Card (`zmanim-card.js`)** during setup or under **Settings → Devices & Services → Zmanim Forecast → Configure**.
+- **Extra-precise sunrise & sunset:** For extra-precise sunrise and sunset (topographical visible horizon, *mishor*, or astronomical times to the second), please also install **[Chai Tables (`ha-chaitables`)](https://github.com/binyaminyblatt/ha-chaitables)** and select it under **Sunrise & Sunset Source** in the card editor.
 
 ## Installation
 
