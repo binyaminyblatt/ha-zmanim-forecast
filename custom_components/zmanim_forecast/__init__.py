@@ -8,7 +8,6 @@ Home Assistant's built-in `jewish_calendar` integration for any date range.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-import logging
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +30,6 @@ from .const import (
     DOMAIN,
     SERVICE_GET_ZMANIM,
 )
-
-_LOGGER = logging.getLogger(__name__)
 
 SERVICE_SCHEMA = vol.Schema(
     {
@@ -303,7 +300,7 @@ def _register_service(hass: HomeAssistant) -> None:
 
 
 async def _async_sync_lovelace_resource(hass: HomeAssistant, include_card: bool) -> None:
-    """Register, update, or remove the bundled zmanim-card.js Lovelace resource."""
+    """Register, update, or remove the bundled zmanim-forecast-card.js Lovelace resource."""
     lovelace = hass.data.get("lovelace")
     if lovelace is None:
         return
@@ -335,21 +332,14 @@ async def _async_sync_lovelace_resource(hass: HomeAssistant, include_card: bool)
             )
         return
 
-    if any("zmanim-card.js" in str(item.get("url", "")) for item in items):
-        _LOGGER.warning(
-            "Skipping automatic registration of %s because another zmanim-card.js resource is already registered",
-            CARD_URL_BASE,
-        )
-        return
-
     await resources.async_create_item({"res_type": "module", "url": target_url})
 
 
 async def _async_setup_card(hass: HomeAssistant, include_card: bool) -> None:
-    """Serve zmanim-card.js when enabled and sync its Lovelace resource."""
+    """Serve zmanim-forecast-card.js when enabled and sync its Lovelace resource."""
     domain_data = hass.data.setdefault(DOMAIN, {})
     if include_card and not domain_data.get("static_registered"):
-        card_path = Path(__file__).parent / "www" / "zmanim-card.js"
+        card_path = Path(__file__).parent / "www" / "zmanim-forecast-card.js"
         await hass.http.async_register_static_paths(
             [StaticPathConfig(CARD_URL_BASE, str(card_path), False)]
         )
