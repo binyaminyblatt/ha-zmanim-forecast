@@ -16,7 +16,7 @@ from homeassistant.core import callback
 
 from .const import CONF_INCLUDE_CARD, DOMAIN
 
-CHAITABLES_URL = "https://github.com/binyaminyblatt/ha-chaitables"
+CHAITABLES_URL = "https://my.home-assistant.io/redirect/hacs_repository/?owner=binyaminyblatt&repository=ha-chaitables&category=integration"
 
 
 class ZmanimForecastConfigFlow(ConfigFlow, domain=DOMAIN):
